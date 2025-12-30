@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Todo</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <div class="container">
+        <h1>✏️ Edit Task</h1>
+        
+        <form method="POST" action="/todos/edit/{{ todo.id }}/">
+            {% csrf_token %}
+            <div style="display: flex; flex-direction: column; gap: 15px; margin-top: 30px;">
+                <div>
+                    <label for="task" style="display: block; margin-bottom: 8px; color: #f1f5f9; font-weight: 600;">Task Name:</label>
+                    <input type="text" id="task" name="task" value="{{ todo.task }}" required style="width: 100%; padding: 12px; border: 2px solid rgba(96, 165, 250, 0.2); border-radius: 10px; background: rgba(30, 41, 59, 0.6); color: #f1f5f9; font-size: 14px;">
+                </div>
+                
+                <div>
+                    <label for="description" style="display: block; margin-bottom: 8px; color: #f1f5f9; font-weight: 600;">Description:</label>
+                    <textarea id="description" name="description" style="width: 100%; padding: 12px; border: 2px solid rgba(96, 165, 250, 0.2); border-radius: 10px; background: rgba(30, 41, 59, 0.6); color: #f1f5f9; font-size: 14px; min-height: 100px; font-family: inherit;">{{ todo.description }}</textarea>
+                </div>
+
+                <div>
+                    <label for="due_date" style="display: block; margin-bottom: 8px; color: #f1f5f9; font-weight: 600;">Due Date:</label>
+                    <input type="date" id="due_date" name="due_date" value="{{ todo.due_date }}" style="width: 100%; padding: 12px; border: 2px solid rgba(96, 165, 250, 0.2); border-radius: 10px; background: rgba(30, 41, 59, 0.6); color: #f1f5f9; font-size: 14px;">
+                </div>
+                
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn btn-add">Save Changes</button>
+                    <a href="/" class="btn btn-delete" style="text-decoration: none; display: flex; align-items: center; justify-content: center;">Cancel</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

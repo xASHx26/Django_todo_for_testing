@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+        .modal-content {
+            background-color: #1e293b;
+            margin: 10% auto;
+            padding: 30px;
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            border-radius: 16px;
+            width: 80%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        .modal-header {
+            color: #f1f5f9;
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+        .close {
+            color: #95a5a6;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover {
+            color: #f1f5f9;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #f1f5f9;
+            font-weight: 600;
+        }
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid rgba(96, 165, 250, 0.2);
+            border-radius: 10px;
+            background: rgba(30, 41, 59, 0.6);
+            color: #f1f5f9;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        .form-group textarea {
+            min-height: 100px;
+            font-family: inherit;
+            resize: vertical;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 My Todo App</h1>
+        
+        <form method="POST" action="/todos/add/">
+            {% csrf_token %}
+            <div class="input-section">
+                <input type="text" name="task" placeholder="Enter a new task..." required>
+                <input type="text" name="description" placeholder="Enter description (optional)...">
+                <input type="date" name="due_date" placeholder="Due date (optional)...">
+                <button type="submit" class="btn btn-add">Add Task</button>
+            </div>
+        </form>
+
+        <!-- Pending Tasks Section -->
+        <div class="tasks-section">
+            <h2 class="section-title">📌 Pending Tasks</h2>
+            <div class="task-list" id="pendingTasks">
+                {% for i in todos %}
+                    {% if not i.status %}
+                    <div class="task-item">
+                        <div>
+                            <span class="task-text">{{ i.task }} - {{ i.description }}</span>
+                            {% if i.due_date %}
+                                <div style="color: #95a5a6; font-size: 12px; margin-top: 5px;">
+                                    📅 Due: {{ i.due_date }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="task-actions">
+                            <button type="button" class="btn btn-edit" onclick="openEditModal({{ i.id }}, '{{ i.task|escapejs }}', '{{ i.description|escapejs }}', '{{ i.due_date|default:''|escapejs }}')">Edit</button>
+                            <a href="/todos/delete/{{ i.id }}/" class="btn btn-delete" onclick="return confirm('Delete this task?')">Delete</a>
+                            <a href="/todos/done/{{ i.id }}/" class="btn btn-done">Done</a>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+                <div class="empty-message">No pending tasks. Great job!</div>
+            </div>
+        </div>
+
+        <!-- Completed Tasks Section -->
+        <div class="tasks-section">
+            <h2 class="section-title">✅ Completed Tasks</h2>
+            <div class="task-list" id="completedTasks">
+                {% for i in todos %}
+                    {% if i.status %}
+                    <div class="task-item done-task">
+                        <div>
+                            <span class="task-text">{{ i.task }} - {{ i.description }}</span>
+                            {% if i.due_date %}
+                                <div style="color: #95a5a6; font-size: 12px; margin-top: 5px;">
+                                    📅 Due: {{ i.due_date }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="task-actions">
+                            <button type="button" class="btn btn-edit" onclick="openEditModal({{ i.id }}, '{{ i.task|escapejs }}', '{{ i.description|escapejs }}', '{{ i.due_date|default:''|escapejs }}')">Edit</button>
+                            <a href="/todos/delete/{{ i.id }}/" class="btn btn-delete" onclick="return confirm('Delete this task?')">Delete</a>
+                            <a href="/todos/undone/{{ i.id }}/" class="btn btn-undone">Undone</a>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+                <div class="empty-message">No completed tasks yet.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditModal()">&times;</span>
+            <div class="modal-header">Edit Task</div>
+            <form id="editForm" method="POST" action="">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="editTask">Task</label>
+                    <input type="text" id="editTask" name="task" required>
+                </div>
+                <div class="form-group">
+                    <label for="editDescription">Description</label>
+                    <textarea id="editDescription" name="description"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="editDueDate">Due Date</label>
+                    <input type="date" id="editDueDate" name="due_date">
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); flex: 1; cursor: pointer; border: none;">Save Changes</button>
+                    <button type="button" class="btn" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); flex: 1; cursor: pointer; border: none;" onclick="closeEditModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openEditModal(id, task, description, dueDate) {
+            document.getElementById('editTask').value = task;
+            document.getElementById('editDescription').value = description;
+            document.getElementById('editDueDate').value = dueDate;
+            document.getElementById('editForm').action = '/todos/edit/' + id + '/';
+            
+            // Set minimum date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('editDueDate').min = today;
+            
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            var modal = document.getElementById('editModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Set minimum date for add task form
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            const dueeDateInput = document.querySelector('input[name="due_date"]');
+            if (dueeDateInput) {
+                dueeDateInput.min = today;
+            }
+        });
+    </script>
+</body>
+</html>
